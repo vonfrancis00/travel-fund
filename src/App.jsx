@@ -32,10 +32,10 @@ async function api(path,body) {
     res = await fetch('/api/'+path, {...options, signal:AbortSignal.timeout(body === undefined ? 22000 : 50000)});
   } catch (error) {
     if (error.name === 'TimeoutError') throw new Error('The ledger request timed out. Please try again.');
-    throw new Error('Unable to reach the ledger API. Start the app with npm run dev or npm start.');
+    throw new Error('Unable to reach the ledger API. Check your connection and try again.');
   }
   const data = await res.json().catch(() => null);
-  if (!data) throw new Error('The ledger API did not return JSON. Start the app with npm run dev or npm start.');
+  if (!data) throw new Error(`The ledger API returned an unexpected response (HTTP ${res.status}). Check that the API is running.`);
   if (!res.ok || !data.ok) throw new Error(data.error || 'Unable to complete request.');
   if (!Array.isArray(data.ledger?.families) || !Array.isArray(data.ledger?.months)) {
     throw new Error('The ledger API returned incomplete data.');
