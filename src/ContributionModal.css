@@ -1,0 +1,298 @@
+﻿.ledger-dialog.contribution-modal {
+  width: min(calc(100% - 1.5rem), 36rem);
+  max-width: none;
+  border: 2px solid #d4edff;
+  border-radius: 1.4rem;
+  color: #091d49;
+  background: #edf6fd;
+  box-shadow: 0 18px 44px #071b3d73;
+  overscroll-behavior: contain;
+}
+
+.ledger-dialog.contribution-modal::backdrop {
+  background: #10224180;
+  backdrop-filter: blur(7px);
+}
+
+body:has(.contribution-modal[open]) {
+  overflow: hidden;
+}
+
+.contribution-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 7.25rem;
+  padding: 1.3rem 7.25rem 1.5rem 1.4rem;
+}
+
+.contribution-header .family-modal-sky {
+  height: 100%;
+  mask-image: none;
+}
+
+.contribution-header .family-modal-flight {
+  top: 19%;
+  right: 19%;
+}
+
+.contribution-header .family-modal-flight::before { width: 3rem; }
+.contribution-header .family-modal-flight svg { width: 1.85rem; }
+
+.contribution-header .family-modal-luggage {
+  inset: auto .9rem .25rem auto;
+  width: 5.75rem;
+}
+
+.contribution-header .family-modal-close {
+  z-index: 1;
+  top: .55rem;
+  right: .65rem;
+  width: 2.2rem;
+}
+
+.contribution-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 1px solid #d4edff;
+  border-radius: .8rem;
+  color: white;
+  background: linear-gradient(150deg, #3386dc, #054b9d);
+}
+
+.contribution-header h2 {
+  font-size: clamp(1.05rem, 4.2vw, 1.55rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.contribution-header p {
+  margin-top: .3rem;
+  color: #405879;
+  font-size: .8rem;
+  line-height: 1.3;
+}
+
+.contribution-form {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: .85rem;
+  margin-top: -.5rem;
+  padding: 1rem clamp(.8rem, 4vw, 1.65rem) 1.8rem;
+  border-radius: 1.4rem 1.4rem 0 0;
+  background: linear-gradient(115deg, #fafcfe, #eff6fc);
+}
+
+.contribution-form .family-modal-shore { height: 1.5rem; }
+
+.contribution-label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: .28rem;
+  font-size: .92rem;
+  font-weight: 750;
+}
+
+.contribution-label svg, .contribution-month-heading button svg, .contribution-help svg {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.contribution-label svg, .contribution-calculator { color: #1268be; }
+
+.contribution-form .field {
+  border-color: #bbcce2;
+  background: #ffffffa8;
+  padding-block: .48rem;
+}
+
+.contribution-form .field:focus { border-color: #2589dc; }
+
+.contribution-form .contribution-add {
+  width: 2.6rem;
+  height: auto;
+  border-color: #8bbbeb;
+  color: #075bb9;
+  background: #e1f1ff;
+}
+
+.contribution-form .contribution-add:hover { background: #cce8ff; }
+
+.contribution-amount { position: relative; }
+
+.contribution-amount span {
+  position: absolute;
+  top: 50%;
+  left: .75rem;
+  translate: 0 -50%;
+  color: #405879;
+  font-weight: 700;
+}
+
+.contribution-amount input {
+  width: 100%;
+  padding-left: 2rem;
+}
+
+.contribution-help {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .28rem;
+  color: #405879;
+  font-size: .75rem;
+}
+
+.contribution-month-heading, .contribution-allocation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .65rem;
+}
+
+.contribution-month-heading { margin-bottom: .35rem; }
+.contribution-month-heading .contribution-label { margin: 0; }
+
+.contribution-month-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  color: #075bb9;
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.contribution-month-heading button:hover { text-decoration: underline; }
+
+.contribution-months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .32rem .5rem;
+}
+
+.contribution-months label {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+  min-height: 2rem;
+  padding: .15rem .38rem;
+  border: 1px solid #cbd8e9;
+  border-radius: .5rem;
+  background: #ffffff85;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.contribution-months label:hover:not(.is-paid), .contribution-months label.is-selected {
+  border-color: #67aaf0;
+  background: #e4f2ff;
+}
+
+.contribution-months label.is-paid {
+  border-color: #a7d5bd;
+  background: #e7f6ee;
+  cursor: default;
+  flex-wrap: wrap;
+}
+
+.contribution-paid {
+  margin-left: auto;
+  color: #226343;
+  font-size: .7rem;
+}
+
+.contribution-months input {
+  flex: none;
+  width: .9rem;
+  height: .9rem;
+  accent-color: #075bb9;
+}
+
+.contribution-month-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.35rem;
+  border-radius: .4rem;
+  background: #d8effc;
+}
+
+.contribution-months label:is(:nth-child(2), :nth-child(5)) .contribution-month-icon { background: #fce1e8; }
+.contribution-months label:is(:nth-child(3), :nth-child(4), :nth-child(12)) .contribution-month-icon { background: #def5e3; }
+.contribution-months label:is(:nth-child(7), :nth-child(8)) .contribution-month-icon { background: #fff1c9; }
+.contribution-months label:is(:nth-child(9), :nth-child(10), :nth-child(11)) .contribution-month-icon { background: #f9e8d9; }
+
+.contribution-allocation {
+  display: flex;
+  gap: .65rem;
+  padding: .65rem .75rem;
+  border-radius: .75rem;
+  background: #dfedfc;
+}
+
+.contribution-calculator {
+  flex: none;
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.contribution-allocation-heading h3 { font-size: .92rem; font-weight: 800; }
+
+.contribution-allocation-heading span {
+  padding: .12rem .48rem;
+  border-radius: 1rem;
+  color: #0754a8;
+  background: #c7e5fc;
+  font-size: .72rem;
+  font-weight: 750;
+}
+
+.contribution-allocation p {
+  margin-top: .15rem;
+  color: #405879;
+  font-size: .75rem;
+}
+
+.contribution-form .contribution-save {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.55rem;
+  background: linear-gradient(#287dd1, #0753a8);
+}
+
+.contribution-form .contribution-save:hover:not(:disabled) { filter: brightness(1.09); }
+
+@media (max-width: 610px) {
+  .contribution-form { grid-template-columns: minmax(0, 1fr); }
+  .contribution-form :is(.field, .contribution-save, .contribution-add),
+  .contribution-months label { min-height: 44px; }
+  .contribution-month-heading button { min-height: 44px; }
+}
+
+@media (max-width: 400px) {
+  .contribution-header { padding-inline: .8rem 5rem; }
+  .contribution-header .family-modal-luggage { width: 4rem; }
+  .contribution-header .family-modal-flight { display: none; }
+  .contribution-months label { gap: .3rem; }
+  .contribution-month-icon { width: 1.2rem; }
+}
+
+@media (max-width: 360px) {
+  .contribution-month-icon { display: none; }
+}

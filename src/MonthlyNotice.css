@@ -1,0 +1,154 @@
+.ledger-dialog.monthly-notice {
+  position: fixed;
+  isolation: isolate;
+  max-width: 44rem;
+  padding: clamp(1.05rem, 2.5vw, 2rem) clamp(1rem, 3vw, 2rem);
+  border: 2px solid white;
+  border-radius: clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(135deg, #fff, #f7f9fc);
+  color: #0a1738;
+  text-align: center;
+  box-shadow: 0 1rem 3rem #061e4b80;
+}
+
+.monthly-notice::before,
+.monthly-notice::after {
+  position: absolute;
+  z-index: -1;
+  width: 42%;
+  height: 5rem;
+  background: linear-gradient(153deg, #075694 20%, #3689c2 29%, #b5dff7 30%, #56a8db 34%, #0c65a6 43%, #b6dff7 44%, #70b9e5 60%);
+  clip-path: ellipse(100% 100% at 0 0);
+  content: "";
+  pointer-events: none;
+}
+
+.monthly-notice::before { inset: 0 auto auto 0; }
+.monthly-notice::after { inset: auto 0 0 auto; rotate: 180deg; }
+.ledger-dialog.monthly-notice::backdrop { background: #0a254b85; backdrop-filter: blur(5px); }
+body:has(.monthly-notice[open]) { overflow: hidden; }
+
+.monthly-notice-close {
+  position: absolute;
+  inset: .65rem .65rem auto auto;
+}
+
+.monthly-notice-close button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: .65rem;
+}
+
+.monthly-notice-close button:hover { background: #e0effb; }
+
+.monthly-notice-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(.65rem, 2vw, 1.5rem);
+  margin: .45rem 0 .95rem;
+  text-align: left;
+}
+
+.monthly-notice-header h2 {
+  color: #062d56;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.monthly-notice-luggage {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: clamp(3rem, 9vw, 5.5rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #cde8f8;
+  color: #063864;
+}
+
+.monthly-notice-luggage svg:first-child { width: 92%; height: 92%; rotate: 12deg; fill: #0b4676; }
+.monthly-notice-luggage svg:last-child { position: absolute; width: 30%; height: 30%; top: 48%; left: 40%; color: white; }
+
+.monthly-notice-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .4em 1.1em;
+  border-radius: .9em 0;
+  background: linear-gradient(115deg, #06315d, #0c497a, #052952);
+  color: white;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.monthly-notice-header .monthly-notice-ribbon { font-size: clamp(.85rem, 2.5vw, 1.65rem); }
+
+.monthly-notice-title-word {
+  display: block;
+  margin: .12em 0 0 .2em;
+  padding-left: .16em;
+  border-left: .12em solid #0873b9;
+  font-size: clamp(2rem, 6vw, 3.75rem);
+  line-height: .92;
+}
+
+.monthly-notice-content { font-size: clamp(.875rem, 1.6vw, 1.1rem); line-height: 1.4; }
+.monthly-notice-content > p + p { margin-top: .55rem; }
+#monthly-notice-intro { font-size: 1.12em; }
+#monthly-notice-intro strong {
+  display: inline-block;
+  padding: 0 .65em;
+  border-radius: 2em;
+  background: #c5e4f6;
+  color: #082d54;
+  font-size: 1.14em;
+  font-weight: 900;
+}
+
+.monthly-notice-rates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: .85rem 0 .65rem;
+  padding: .65rem 0;
+  border-radius: 1rem;
+  background: linear-gradient(110deg, #e5f2fa, #d6eaf8);
+  text-align: left;
+}
+
+.monthly-notice-rates > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  justify-content: center;
+  column-gap: clamp(.5rem, 2.5vw, 1.8rem);
+  padding: .15rem .65rem;
+  line-height: 1.15;
+}
+
+.monthly-notice-rates > div + div { border-left: 1px solid #6da6d2; }
+.monthly-notice-rates svg { grid-row: span 2; align-self: center; width: clamp(1.65rem, 5vw, 2.85rem); height: auto; color: #0a527e; }
+.monthly-notice-rates dt { font-weight: 800; }
+.monthly-notice-rates strong { display: block; margin-top: .1em; color: #062d56; font-size: clamp(1.15rem, 3vw, 1.95rem); font-weight: 900; }
+.monthly-notice-encouragement { max-width: 36em; margin-inline: auto; }
+
+.monthly-notice-content .monthly-notice-thanks {
+  margin: .8rem auto .65rem;
+  padding-top: .55rem;
+  border-top: 1px solid #84afd4;
+  font-style: italic;
+}
+
+.monthly-notice-motto svg { flex: none; width: 1.2em; height: 1.2em; }
+
+@media (max-width: 480px) {
+  .monthly-notice::before, .monthly-notice::after { height: 4rem; }
+  .monthly-notice-header { margin-top: 1.75rem; }
+  .monthly-notice-rates > div { grid-template-columns: 1fr; justify-items: center; gap: .22rem; text-align: center; }
+  .monthly-notice-rates svg { grid-row: auto; }
+}

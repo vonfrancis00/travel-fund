@@ -1,0 +1,303 @@
+﻿.ledger-dialog.family-modal {
+  width: min(calc(100% - 2rem), 40rem);
+  max-width: calc(100% - 2rem);
+  border: 2px solid #d4edff;
+  border-radius: 1.5rem;
+  color: #091d49;
+  background: #f5f9fe;
+  box-shadow: 0 24px 52px #071b3d80, inset 0 0 0 1px #fff;
+}
+
+.ledger-dialog.family-modal::backdrop {
+  background: #10224180;
+  backdrop-filter: blur(7px);
+}
+
+.family-modal-content {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.65rem 8% 3rem;
+}
+
+.family-modal-sky, .family-modal-shore, .family-modal-luggage {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.family-modal-sky {
+  inset: 0 0 auto;
+  height: 46%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 75%, #fff 3%, #fff0 65%),
+    linear-gradient(165deg, #a2cefc, #80bcf8 52%, #c8e6ff);
+  mask-image: linear-gradient(#000 52%, transparent);
+}
+
+.family-modal-sky::before, .family-modal-sky::after,
+.family-modal-shore::before, .family-modal-shore::after {
+  content: '';
+  position: absolute;
+  inset: 48% -2% 0;
+  background: linear-gradient(100deg, #4a9ce7, #ecf5fd 48%, #68aef0);
+  border-radius: 45% 50% 0 0 / 38% 35% 0 0;
+  clip-path: shape(from 0 28%, curve to 19% 5% with 5% 40% / 10% 2%, curve to 51% 35% with 29% 8% / 31% 57%, curve to 74% 29% with 62% 10% / 66% 44%, curve to 84% 7% with 78% 23% / 80% 1%, curve to 100% 27% with 89% 11% / 94% 44%, line to 100% 100%, line to 0 100%, close);
+}
+
+.family-modal-sky::after {
+  transform: translateY(21%) scaleX(-1);
+  background: #f5faffc9;
+}
+
+.family-modal-flight {
+  position: absolute;
+  top: 25%;
+  right: 17%;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  transform: rotate(-18deg);
+}
+
+.family-modal-flight::before {
+  content: '';
+  width: clamp(2rem, 6vw, 4.25rem);
+  height: 1.5rem;
+  border-top: 3px dashed;
+  border-radius: 60% 0 0 0;
+  transform: translateY(65%);
+}
+
+.family-modal-flight svg {
+  width: clamp(1.5rem, 4vw, 2.5rem);
+  height: auto;
+  transform: rotate(63deg);
+  fill: currentColor;
+}
+
+.family-modal-shore {
+  inset: auto 0 0;
+  height: 3.5rem;
+  overflow: hidden;
+}
+
+.family-modal-shore::before, .family-modal-shore::after {
+  inset: 0 -1%;
+  background: linear-gradient(100deg, #a9d5fd, #cee7ff, #9ecffa);
+  border-radius: 38% 62% 0 0 / 65% 80% 0 0;
+  clip-path: shape(from 0 67%, curve to 35% 20% with 17% 125% / 23% 20%, curve to 70% 85% with 44% 20% / 51% 85%, curve to 100% 17% with 82% 85% / 92% 55%, line to 100% 100%, line to 0 100%, close);
+}
+
+.family-modal-shore::after {
+  background: #58a9ef7d;
+  transform: translateY(20%) scaleX(-1.5);
+}
+
+.family-modal-header {
+  text-align: center;
+}
+
+.family-modal-badge {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  aspect-ratio: 1.08;
+  margin: 0 auto .5rem;
+  border: 1px solid #fff;
+  border-radius: 23%;
+  color: white;
+  background: linear-gradient(155deg, #40afe9, #0750a7 88%);
+  box-shadow: inset 0 2px 4px #ffffff45, 0 4px 8px #1253a420;
+}
+
+.family-modal-badge svg {
+  width: 59%;
+  height: auto;
+  stroke-width: 2.6;
+}
+
+.family-modal-header h2 {
+  font-size: clamp(1.65rem, 5vw, 2.15rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.045em;
+}
+
+.family-modal-header p {
+  margin-top: .55rem;
+  color: #4b5a76;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.family-modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border: 1px solid #e3f3ff;
+  border-radius: 50%;
+  background: #e1f2ffc9;
+}
+
+.family-modal-close:hover { background: #edf8ff; }
+
+.family-modal-close svg, .family-modal-form svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+
+.family-modal-close, .family-modal-form {
+  font-size: 1rem;
+}
+
+.family-modal-form {
+  margin-top: 1.5rem;
+}
+
+.family-modal-form label {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  margin-bottom: .44em;
+  font-weight: 750;
+}
+
+.family-modal-form label svg { color: #136cc5; }
+
+.family-modal-form input {
+  width: 100%;
+  padding: .65em .85em;
+  border: 2px solid #b4cbe5;
+  border-radius: .6em;
+  background: linear-gradient(105deg, #fff, #e8f1fc);
+  color: inherit;
+}
+
+.family-modal-form input:focus {
+  outline: none;
+  border-color: #3299eb;
+  box-shadow: inset 0 0 0 1px white, 0 4px 12px #288ad038;
+}
+
+.family-modal-form input::placeholder { color: #687a95; }
+
+#family-modal-error {
+  margin-top: .5rem;
+  color: #a61b1b;
+  font-size: .9rem;
+}
+
+.family-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .65em;
+  margin-top: 1.75rem;
+}
+
+.family-modal-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  min-height: 2.75em;
+  padding: .45em 1.45em;
+  border: 2px solid #cedbf0;
+  border-radius: .65em;
+  background: #ffffffd9;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.family-modal-actions button:hover { background: #edf6ff; }
+
+.family-modal-actions button[type='submit'] {
+  border-color: #0f76c9;
+  color: white;
+  background: linear-gradient(160deg, #32a4e7, #064da6 86%);
+  box-shadow: 0 6px 12px #1366c333, inset 0 1px 3px #ffffff50;
+}
+
+.family-modal-actions button[type='submit']:hover:not(:disabled) { filter: brightness(1.08); }
+.family-modal-actions button[type='submit']:disabled { opacity: .83; }
+
+.family-modal-luggage {
+  bottom: 0;
+  left: 2.5%;
+  width: 8rem;
+  aspect-ratio: 1.08;
+}
+
+.family-modal-luggage span {
+  position: absolute;
+  bottom: -2%;
+  border-radius: 16%;
+  box-shadow: inset 3px 3px 4px #ffffff55, inset -4px -3px 6px #0005;
+}
+
+.family-modal-roller {
+  left: 0;
+  width: 48%;
+  height: 80%;
+  border: 2px solid #103d65;
+  background: repeating-linear-gradient(90deg, #08568d 0 8%, #2a87bb 9% 16%, #2c76a5 17% 24%);
+}
+
+.family-modal-roller::before {
+  content: '';
+  position: absolute;
+  inset: -32% 25% 98%;
+  border: 4px solid #204970;
+  border-bottom: 0;
+  border-radius: .45rem .45rem 0 0;
+}
+
+.family-modal-case {
+  left: 28%;
+  width: 71%;
+  height: 50%;
+  border: 2px solid #68402e;
+  background: radial-gradient(ellipse at 68% 62%, #77b9de 0 7%, #fdf4cf 8% 10%, transparent 11%),
+    radial-gradient(ellipse at 37% 40%, #e58461 0 6%, #fdf4cf 7% 9%, transparent 10%),
+    linear-gradient(90deg, #925b3c 14%, #664130 15% 21%, #ad7450 22% 75%, #664130 76% 83%, #925b3c 84%);
+}
+
+.family-modal-luggage .family-modal-hat {
+  left: 31%;
+  bottom: 48%;
+  width: 49%;
+  height: 15%;
+  border-radius: 50%;
+  background: #eeb977;
+  transform: rotate(15deg);
+}
+
+.family-modal-hat::before {
+  content: '';
+  position: absolute;
+  inset: -105% 21% 48%;
+  border-radius: 45% 45% 32% 32%;
+  background: linear-gradient(#ffdb9a, #da9b5b 70%, #4b352b 71% 93%, #ae753e 94%);
+}
+
+@media (max-width: 480px) {
+  .ledger-dialog.family-modal { width: calc(100% - 1.5rem); max-width: none; }
+  .family-modal-content { padding-inline: 6%; padding-bottom: 3.75rem; }
+  .family-modal-flight { right: 11%; top: 39%; }
+  .family-modal-actions button { padding-inline: .9em; }
+  .family-modal-luggage { width: 4.6rem; }
+}
+
+@media (max-width: 610px) {
+  .family-modal-close, .contribution-header .family-modal-close { min-width: 44px; }
+  .family-modal-actions { flex-wrap: wrap; }
+}
+
+body:has(.family-modal[open]) {
+  overflow: hidden;
+}

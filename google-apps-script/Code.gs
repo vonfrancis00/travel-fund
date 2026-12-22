@@ -1,0 +1,128 @@
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function validMonth(key) {
+  return typeof key === 'string' && /^(20[0-9]{2}|2100)-(0[1-9]|1[0-2])$/.test(key);
+}
+function monthHeader(key) {
+  if (!validMonth(key)) throw new Error('Invalid month.');
+  const [year, month] = key.split('-');
+  return MONTHS[Number(month)-1] + ' ' + year;
+}
+function keyFromHeader(header) {
+  const match = /^([A-Za-z]+) (20[0-9]{2}|2100)$/.exec(String(header));
+  const index = match ? MONTHS.indexOf(match[1]) : -1;
+  if (index < 0) throw new Error('Invalid ledger column: ' + header);
+  return match[2] + '-' + String(index+1).padStart(2, '0');
+}
+function normalizeRows(input) {
+  if (!input.length) return [['Family Name']];
+  const rows = input.map(row => row.slice());
+  if (rows[0][0] !== 'Family Name') throw new Error('Ledger must start with Family Name in A1.');
+  const columns = rows[0].slice(1).map(keyFromHeader);
+  if (new Set(columns).size !== columns.length) throw new Error('Duplicate month headers in Ledger.');
+  const names = new Set();
+  for (const row of rows.slice(1)) {
+    if (typeof row[0] !== 'string' || !row[0].trim()) throw new Error('Ledger contains a blank or invalid family name.');
+    const name = row[0].toLowerCase();
+    if (names.has(name)) throw new Error('Duplicate family names in Ledger.');
+    names.add(name);
+    for (let col = 1; col < rows[0].length; col++) {
+      const value = row[col];
+      if (value !== '' && value != null && (typeof value !== 'number' || !Number.isSafeInteger(Math.round(value*100)) || value < 0 || Math.abs(value*100-Math.round(value*100)) > 0.0001)) {
+        throw new Error('Ledger amounts must be nonnegative numbers with up to 2 decimal places.');
+      }
+    }
+  }
+  return rows.map(row => Array.from({length:rows[0].length}, (_, i) => row[i] ?? ''));
+}
+function snapshot(rows) {
+  const months = rows[0].slice(1).map(keyFromHeader);
+  return {
+    months,
+    families: rows.slice(1).map(row => ({
+      name: row[0],
+      savings: Object.fromEntries(months.map((month,i) => [month, Math.round(Number(row[i+1] || 0)*100)]))
+    }))
+  };
+}
+function applyAction(input, action, data = {}) {
+  const rows = normalizeRows(input);
+  if (action === 'list') return { rows, ledger: snapshot(rows) };
+  if (action === 'addFamily') {
+    const name = typeof data.name === 'string' ? data.name.trim().replace(/\s+/g,' ') : '';
+    if (!name || name.length > 100 || /^[=+\-@']/.test(name) || /[\x00-\x1f]/.test(name)) throw new Error('Enter a valid family name (1–100 characters).');
+    if (rows.slice(1).some(row => row[0].toLowerCase() === name.toLowerCase())) throw new Error('This family already exists.');
+    rows.push([name, ...Array(rows[0].length-1).fill('')]);
+    return {rows, ledger:snapshot(rows)};
+  }
+  if (action !== 'deposit') throw new Error('Unknown ledger action.');
+  const row = rows.slice(1).findIndex(r => r[0] === data.family) + 1;
+  if (row === 0) throw new Error('Select an existing family.');
+  const amount = data.amountCents;
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100000000000) throw new Error('Enter a valid positive amount up to ₱1,000,000,000.');
+  if (!Array.isArray(data.months) || !data.months.length || data.months.length > 12 ||
+      data.months.some(m => !validMonth(m)) || new Set(data.months).size !== data.months.length ||
+      new Set(data.months.map(m => m.slice(0,4))).size !== 1) throw new Error('Select one or more unique months from the same year.');
+  if (amount < data.months.length) throw new Error('Enter at least one centavo per selected month.');
+  const base = Math.floor(amount/data.months.length);
+  const remainder = amount % data.months.length;
+  const allocations = data.months.map((key,i) => {
+    const header = monthHeader(key);
+    let col = rows[0].indexOf(header);
+    if (col < 0) {
+      col = rows[0].length;
+      rows[0].push(header);
+      for (const r of rows.slice(1)) r.push('');
+    }
+    const cents = base + (i<remainder ? 1 : 0);
+    const total = Math.round(Number(rows[row][col] || 0)*100) + cents;
+    if (!Number.isSafeInteger(total)) throw new Error('Saved amount exceeds supported precision.');
+    rows[row][col] = total/100;
+    return {month:key, cents};
+  });
+  return {rows, ledger:snapshot(rows), allocations};
+}
+
+
+// Required Script Property: SPREADSHEET_ID.
+function doPost(e) {
+  const props = PropertiesService.getScriptProperties();
+  let lock;
+  try {
+    const request = JSON.parse(e.postData.contents);
+    if (!props.getProperty('SPREADSHEET_ID')) throw new Error('Set SPREADSHEET_ID in Script Properties.');
+    lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    const book = SpreadsheetApp.openById(props.getProperty('SPREADSHEET_ID'));
+    let sheet = book.getSheetByName('Ledger');
+    if (!sheet) sheet = book.insertSheet('Ledger');
+    const previous = sheet.getLastRow() ? sheet.getDataRange().getValues() : [];
+    const result = applyAction(previous, request.action, request.data);
+    if (request.action !== 'list' || !previous.length) {
+      const height = result.rows.length;
+      const width = result.rows[0].length;
+      if (sheet.getMaxColumns() < width) sheet.insertColumnsAfter(sheet.getMaxColumns(), width-sheet.getMaxColumns());
+      if (sheet.getMaxRows() < height) sheet.insertRowsAfter(sheet.getMaxRows(), height-sheet.getMaxRows());
+      sheet.getRange(1,1,1,width).setNumberFormat("@");
+      sheet.getRange(1,1,height,1).setNumberFormat("@");
+      sheet.getRange(1,1,height,width).setValues(result.rows);
+      sheet.getRange(1,1,1,width).setBackground('#105b55').setFontColor('#ffffff').setFontWeight('bold');
+      sheet.setFrozenRows(1);
+      sheet.setFrozenColumns(1);
+      sheet.setColumnWidth(1, 230);
+      if (width > 1) {
+        sheet.setColumnWidths(2,width-1,145);
+        if (height > 1) sheet.getRange(2,2,height-1,width-1).setNumberFormat('"₱"#,##0.00');
+      }
+      SpreadsheetApp.flush();
+    }
+    return json_({ok:true, ledger:result.ledger, allocations:result.allocations || []});
+  } catch (error) {
+    return json_({ok:false,error:error.message || 'Unable to access ledger.'});
+  } finally {
+    if (lock && lock.hasLock()) lock.releaseLock();
+  }
+}
+function json_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}

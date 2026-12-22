@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const script = vm.createContext({});
+vm.runInContext(readFileSync(new URL('../google-apps-script/Code.gs',import.meta.url),'utf8'),script);
+const apply = (...args) => JSON.parse(JSON.stringify(script.applyAction(...args)));
+
+test('Google Apps Script: add family, dynamic columns, split, cumulative deposits, year separation',()=>{
+  let {rows} = apply([], 'addFamily',{name:'Garcia Family'});
+  ({rows}=apply(rows,'addFamily',{name:'Dela Cruz Family'}));
+  let result=apply(rows,'deposit',{family:'Garcia Family',amountCents:100000,months:['2027-02','2027-01','2027-03']});
+  assert.deepEqual(result.rows[0],['Family Name','February 2027','January 2027','March 2027']);
+  assert.deepEqual(result.allocations.map(x=>x.cents),[33334,33333,33333]);
+  assert.deepEqual(result.rows[1],['Garcia Family',333.34,333.33,333.33]);
+  assert.deepEqual(result.rows[2],['Dela Cruz Family','','','']);
+  result=apply(result.rows,'deposit',{family:'Garcia Family',amountCents:25000,months:['2027-01']});
+  assert.equal(result.rows[1][2],583.33);
+  result=apply(result.rows,'deposit',{family:'Dela Cruz Family',amountCents:5000,months:['2028-01']});
+  assert.equal(result.rows[0][4],'January 2028');
+  assert.equal(result.ledger.families[1].savings['2028-01'],5000);
+});
+test('Google Apps Script: rejects malformed or duplicate input',()=>{
+  const {rows}=apply([],'addFamily',{name:'Garcia'});
+  assert.throws(()=>apply(rows,'addFamily',{name:'garcia'}));
+  assert.throws(()=>apply(rows,'addFamily',{name:'=malicious'}));
+  assert.throws(()=>apply(rows,'deposit',{family:'Missing',amountCents:100,months:['2027-01']}));
+  assert.throws(()=>apply(rows,'deposit',{family:'Garcia',amountCents:100,months:['2027-01','2027-01']}));
+  assert.throws(()=>apply(rows,'deposit',{family:'Garcia',amountCents:1,months:['2027-01','2027-02']}));
+});
