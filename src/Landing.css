@@ -1,0 +1,454 @@
+.fund-landing {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: white;
+  background: linear-gradient(90deg, #061d3dec, #082b54b0 50%, #082b5440),
+    #092653 url('./travel-banner.jpg') center / cover no-repeat;
+}
+
+.fund-landing-main {
+  align-self: center;
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 8vw, 7rem);
+}
+
+.fund-landing h1 {
+  font-size: clamp(2.6rem, 8vw, 6rem);
+  line-height: .98;
+  letter-spacing: -.055em;
+  font-weight: 900;
+  text-wrap: balance;
+}
+
+.fund-landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 2rem;
+}
+
+.fund-landing-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  min-height: 52px;
+  padding-inline: 1.15rem;
+}
+
+.fund-landing-actions svg {
+  flex: none;
+}
+
+.fund-landing-tagline,
+.fund-action-description,
+.fund-action-arrow {
+  display: none;
+}
+
+.fund-family-picker {
+  position: relative;
+}
+
+.fund-family-picker > svg {
+  position: absolute;
+  inset: 50% clamp(.75rem, 2.7cqw, 1.8rem) auto auto;
+  translate: 0 -50%;
+  width: clamp(1.2rem, 3.3cqw, 2rem);
+  height: auto;
+  pointer-events: none;
+}
+
+.fund-landing :is(.fund-lookup, .fund-access) {
+  container-type: inline-size;
+  width: min(72vw, 68rem);
+  max-width: none;
+  padding: 0;
+  border-radius: clamp(1.2rem, 4.2vw, 4rem);
+  background: #f1f7fc;
+  color: #11244b;
+}
+
+:is(.fund-lookup, .fund-access)::backdrop {
+  background: #06142a99;
+  backdrop-filter: blur(6px);
+}
+
+.fund-lookup-header {
+  position: relative;
+  aspect-ratio: 1093 / 320;
+  background: #0752a2 url('./contribution-card-header.jpg') center / cover no-repeat;
+}
+
+.fund-lookup-close {
+  position: absolute;
+  /* Align the live button with the close icon in the supplied header artwork. */
+  top: 24%;
+  left: 93%;
+  translate: -50% -50%;
+  width: max(44px, 8.3%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.fund-lookup-close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.fund-lookup-body {
+  padding: 1.1cqw 6.15cqw 5.5cqw;
+  background: url('./contribution-card-mountains.jpg') left clamp(7.5rem, 19cqw, 13rem) /
+      12.1cqw auto no-repeat, linear-gradient(#fcfcfc 20%, #eef6fc);
+}
+
+.fund-lookup-label {
+  display: flex;
+  align-items: center;
+  gap: 1.9cqw;
+  margin-bottom: 1.8cqw;
+  font-size: clamp(1rem, 3.5cqw, 2.4rem);
+  font-weight: 750;
+}
+
+.fund-lookup-label-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(2rem, 6.8cqw, 4.6rem);
+  aspect-ratio: 1.12;
+  border-radius: .45em;
+  background: #d2e5f8;
+  color: #0756ad;
+}
+
+.fund-lookup-label-icon svg {
+  width: 66%;
+  height: auto;
+}
+
+.fund-family-picker select {
+  appearance: none;
+  width: 100%;
+  min-height: max(48px, 9.4cqw);
+  padding: .6em 2.4em .6em .9em;
+  border: 2px solid #1675dd;
+  border-radius: max(.65rem, 1.8cqw);
+  background: #e9f2fb;
+  color: #293952;
+  font-size: clamp(1rem, 3.7cqw, 2.5rem);
+  text-overflow: ellipsis;
+}
+
+.fund-lookup-submit {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  width: min(100%, max(76cqw, 16rem));
+  min-height: max(48px, 9.8cqw);
+  margin: 7.5cqw auto 0;
+  padding: .45em 4cqw .45em 19cqw;
+  border: 1px solid #f4f8ff;
+  border-radius: max(.85rem, 3.4cqw);
+  background: linear-gradient(#1767bf, #04387e 80%);
+  box-shadow: 0 .75rem 1rem -.6rem #1456a866;
+  color: white;
+  font-size: clamp(.95rem, 3.5cqw, 2.4rem);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.fund-lookup-submit:enabled:hover {
+  filter: brightness(1.12);
+}
+
+.fund-lookup-submit:disabled {
+  color: #e0ebf9;
+}
+
+.fund-lookup-submit svg:first-child {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.fund-lookup-submit svg:last-child {
+  justify-self: end;
+  width: 1em;
+  height: 1em;
+}
+
+.fund-landing .fund-access {
+  width: min(79vw, 76rem);
+  background: #f9fafc;
+}
+
+.fund-access-header {
+  position: relative;
+  aspect-ratio: 1215 / 263;
+  background: #0752a2 url('./dashboard-access-header.jpg') center / cover no-repeat;
+}
+
+.fund-access-header .fund-lookup-close {
+  top: clamp(22px, 27%, 100%);
+  left: min(93.4%, calc(100% - 22px));
+  width: max(44px, 6.9%);
+}
+
+.fund-access-body {
+  padding: max(.75rem, 2cqw) 8.6cqw max(.45rem, 1cqw);
+}
+
+.fund-access-input {
+  position: relative;
+}
+
+.fund-access-input > svg {
+  position: absolute;
+  top: 50%;
+  left: 3.3cqw;
+  translate: 0 -50%;
+  width: clamp(1.25rem, 4.4cqw, 3.25rem);
+  height: auto;
+  color: #435a86;
+  pointer-events: none;
+}
+
+.fund-access-input .field {
+  width: 100%;
+  min-height: max(48px, 8.6cqw);
+  padding: .5em .7em .5em max(2.55rem, 10.5cqw);
+  border: 2px solid #6987bc;
+  border-radius: max(.65rem, 1.8cqw);
+  background: #ebf2fc;
+  color: #11244b;
+  font-size: clamp(1rem, 3.1cqw, 2.4rem);
+}
+
+.fund-access-input .field::placeholder {
+  color: #455a80;
+}
+
+.fund-access .fund-lookup-submit {
+  grid-template-columns: 1fr auto 1fr;
+  width: 100%;
+  gap: 3.6cqw;
+  margin-top: max(1rem, 5.6cqw);
+  padding-inline: 3.4cqw;
+  border-radius: max(.75rem, 2.4cqw);
+}
+
+.fund-access .fund-lookup-submit svg:first-child {
+  justify-self: end;
+}
+
+.fund-access::after {
+  display: block;
+  aspect-ratio: 1215 / 111;
+  background: url('./dashboard-access-footer.jpg') center / cover no-repeat;
+  content: '';
+}
+
+.fund-landing-footer {
+  display: flex;
+  justify-content: center;
+  padding: .25rem 1rem;
+  background: #061d3de0;
+}
+
+.fund-dashboard-trigger {
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border-radius: .5rem;
+  color: #e2ebf7;
+  font-size: .875rem;
+}
+
+.fund-dashboard-trigger:is(:hover, :focus-visible) {
+  color: white;
+  text-decoration: underline;
+}
+
+.fund-dashboard-trigger:focus-visible {
+  outline-color: white;
+}
+
+@media (max-width: 600px) {
+  .fund-landing {
+    background: #07478a;
+  }
+
+  .fund-landing-main {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    padding: 0;
+  }
+
+  .fund-landing-heading {
+    position: relative;
+    aspect-ratio: 941 / 680;
+    background: url('./mobile-landing-hero.jpg') center / cover no-repeat;
+  }
+
+  /* The supplied artwork includes the wordmark and tagline. Keep both available to assistive technology. */
+  .fund-landing-heading :is(h1, p) {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fund-landing-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.3vw;
+    margin: 0;
+    padding: 2.1vw 8.2vw 1.2vw;
+    background: url('./mobile-landing-sky.jpg') center / 100% 100% no-repeat;
+  }
+
+  .fund-landing-actions button {
+    display: grid;
+    grid-template-columns: 13vw minmax(0, 1fr) 4vw;
+    gap: 3.2vw;
+    min-height: max(56px, 16.2vw);
+    padding: 1.2vw 4.6vw 1.2vw 6.4vw;
+    border-radius: 4.5vw;
+    box-shadow: 0 1.2vw 2.2vw #052a5a50;
+    text-align: left;
+    line-height: 1.12;
+  }
+
+  .fund-landing-actions .primary-button {
+    color: white;
+    border-top: 2px solid #5cd0ff;
+    background: linear-gradient(165deg, #0096ed, #0065cb 45%, #03418b);
+  }
+
+  .fund-landing-actions .secondary-button {
+    color: #0d3067;
+    border-color: #f7fbff;
+    background: linear-gradient(180deg, #fff, #f0f4fb);
+  }
+
+  .fund-landing-actions button:active {
+    filter: brightness(.94);
+  }
+
+  .fund-landing-actions button > svg:first-child {
+    width: 8vw;
+    height: 8vw;
+    stroke-width: 2.35;
+  }
+
+  .fund-landing-actions .secondary-button > svg:first-child {
+    color: #075bb9;
+  }
+
+  .fund-action-copy {
+    display: grid;
+    gap: .7vw;
+    position: relative;
+    font-size: clamp(.85rem, 4vw, 1.55rem);
+    font-weight: 800;
+  }
+
+  .fund-action-copy::before {
+    position: absolute;
+    inset: 0 auto 0 -3.2vw;
+    width: 1px;
+    background: currentColor;
+    opacity: .32;
+    content: '';
+  }
+
+  .fund-action-description {
+    display: block;
+    font-size: clamp(.65rem, 2.85vw, 1.05rem);
+    font-weight: 400;
+  }
+
+  .fund-action-arrow {
+    display: block;
+    width: 4vw;
+    height: 4vw;
+    stroke-width: 3;
+  }
+
+  .fund-landing-main::after {
+    flex: 1;
+    min-height: 51.33vw;
+    background: url('./mobile-landing-mountains.jpg') center / 100% 100% no-repeat;
+    content: '';
+  }
+
+  .fund-landing-footer {
+    min-height: 14.88vw;
+    align-items: start;
+    padding: 2.5vw 0 env(safe-area-inset-bottom, 0px);
+    background:
+      url('./mobile-landing-footer-left.jpg') left top / 25.5vw 14.88vw no-repeat,
+      url('./mobile-landing-footer-right.jpg') right top / 25.61vw 14.88vw no-repeat,
+      linear-gradient(#074483, #022e60);
+  }
+
+  .fund-dashboard-trigger {
+    padding: .25rem 0;
+    font-size: clamp(.7rem, 2.5vw, .95rem);
+    line-height: 1.25;
+  }
+
+  .fund-copyright {
+    display: block;
+  }
+
+  .fund-landing .ledger-dialog:not(.fund-lookup, .fund-access) {
+    width: calc(100% - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    padding: 1rem;
+  }
+
+  .fund-landing .ledger-dialog:not(.fund-lookup, .fund-access) .field {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  .fund-landing .ledger-dialog .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .fund-landing .ledger-dialog .primary-button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .fund-lookup-total {
+    flex-wrap: wrap;
+  }
+
+  .fund-landing :is(.fund-lookup, .fund-access) {
+    width: calc(100% - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  .fund-lookup-close {
+    left: min(93%, calc(100% - 22px));
+  }
+
+  .fund-lookup-submit {
+    padding-inline: 4cqw;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .fund-lookup-submit svg:first-child {
+    justify-self: end;
+  }
+}

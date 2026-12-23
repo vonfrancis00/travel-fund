@@ -2,8 +2,15 @@ import express from 'express';
 
 const app = express();
 app.disable('x-powered-by');
+app.use('/api/deposits', express.json({limit:'3mb'}));
 app.use(express.json({limit:'16kb'}));
 async function execute(action, data) {
+  if (action === 'deposit' && !data.proof?.base64) {
+    throw new Error('Upload proof of payment before saving.');
+  }
+  if (action === 'deposit' && Number.isSafeInteger(data.amountCents) && data.amountCents < 50000) {
+    throw new Error('Enter a total contribution of at least ₱500.00.');
+  }
   const url = process.env.GOOGLE_SCRIPT_URL?.trim();
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url || '')) {
     throw new Error('Set GOOGLE_SCRIPT_URL to the Apps Script web app URL ending in /exec.');
@@ -13,7 +20,7 @@ async function execute(action, data) {
   try {
     response = await fetch(url, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action,data}), redirect:'follow', signal
+      body:JSON.stringify({action:action === 'deposit' ? 'depositWithProof' : action,data}), redirect:'follow', signal
     });
     if (response.ok) result = await response.json();
   } catch (error) {
@@ -40,6 +47,14 @@ function handler(action) {
 app.get('/api/ledger', handler('list'));
 app.post('/api/families', handler('addFamily'));
 app.post('/api/deposits', handler('deposit'));
+app.post('/api/dashboard-access', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const expected = process.env.DASHBOARD_USERNAME?.trim();
+  if (!expected) return res.status(503).json({ok:false,error:'Set DASHBOARD_USERNAME on the server to enable dashboard access.'});
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+  if (username !== expected) return res.status(403).json({ok:false,error:'Username did not match.'});
+  res.json({ok:true});
+});
 app.use('/api', (_,res) => res.status(404).json({ok:false,error:'Unknown endpoint.'}));
 app.use((error,req,res,next) => res.status(400).json({ok:false,error:'Invalid request.'}));
 

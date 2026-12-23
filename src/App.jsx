@@ -3,16 +3,27 @@ import {Coins, Menu, Users, CalendarDays, Plus, RefreshCw, Search, Check, Circle
 import ContributionModal from './ContributionModal.jsx';
 import AddFamilyModal from './AddFamilyModal.jsx';
 import Sidebar from './Sidebar.jsx';
+import Landing from './Landing.jsx';
 import './styles.css';
 import './MonthlyNotice.css';
 
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const pesoFormatter = new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'});
 const currency = cents => pesoFormatter.format(cents/100);
-const currentYear = new Date().getFullYear();
-const monthlyMinimumCents = 30000;
+const defaultYear = 2027;
+const years = Array.from({length: 5}, (_, index) => defaultYear + index);
+const monthlyMinimumCents = 50000;
 const monthName = key => MONTHS[Number(key.slice(5))-1];
 const emptyLedger={families:[],months:[]};
+const proofTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+function readProof(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({type:file.type, base64:reader.result.split(',')[1]});
+    reader.onerror = () => reject(new Error('Unable to read the proof of payment. Choose the file again.'));
+    reader.readAsDataURL(file);
+  });
+}
 function sectionFromHash(){
   const section=window.location.hash.slice(1);
   return section==='families' || section==='totals' ? section : 'overview';
@@ -49,16 +60,16 @@ function Stat({icon:Icon,label,value,detail,tone}) {
   </article>;
 }
 export default function App(){
-  const [ledger,setLedger]=useState(emptyLedger), [connected,setConnected]=useState(false), [year,setYear]=useState(currentYear);
+  const [ledger,setLedger]=useState(emptyLedger), [connected,setConnected]=useState(false), [year,setYear]=useState(defaultYear);
   const [family,setFamily]=useState(''),[amount,setAmount]=useState(''),[selected,setSelected]=useState([]);
   const [query,setQuery]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[newName,setNewName]=useState(''),[modalError,setModalError]=useState('');
-  const [menuOpen,setMenuOpen]=useState(() => window.matchMedia('(min-width: 901px)').matches);
+  const [menuOpen,setMenuOpen]=useState(true);
   const [activeSection,setActiveSection]=useState(sectionFromHash);
   const [contributionError,setContributionError]=useState('');
+  const [dashboardOpen,setDashboardOpen]=useState(false);
   const monthlyNoticeDialog = useRef(null);
   const successDialog = useRef(null);
-  const menuButton = useRef(null);
   const contributionDialog=useRef(null), familyDialog=useRef(null), newNameInput=useRef(null);
 
   function openContribution(name){
@@ -102,22 +113,15 @@ export default function App(){
     window.addEventListener('hashchange',updateSection);
     return ()=>window.removeEventListener('hashchange',updateSection);
   },[]);
-  useEffect(() => {
-    if (menuOpen && window.matchMedia('(max-width: 900px)').matches) {
-      document.querySelector('#dashboard-nav [aria-current]')?.focus({preventScroll: true});
-    }
-  }, [menuOpen]);
   const isOverview=activeSection==='overview';
   const showSavings=activeSection!=='families';
-  const {months,years,familyTotals,total} = useMemo(() => {
+  const {months,familyTotals,total} = useMemo(() => {
     const months = ledger.months.filter(key => key.startsWith(year+'-'));
-    const years = [...new Set([currentYear-1,currentYear,currentYear+1,year,
-      ...ledger.months.map(key => Number(key.slice(0,4)))])].sort((a,b) => b-a);
     const familyTotals = new Map(ledger.families.map(family => [
       family, months.reduce((sum,key) => sum+(family.savings[key]||0),0)
     ]));
     const total = [...familyTotals.values()].reduce((sum,value) => sum+value,0);
-    return {months,years,familyTotals,total};
+    return {months,familyTotals,total};
   }, [ledger,year]);
   const visibleMonths=isOverview ? months : [];
   const columnCount=1+visibleMonths.length+Number(showSavings)+Number(isOverview);
@@ -134,17 +138,27 @@ export default function App(){
   const isPaid=month=>(familySavings?.[month] || 0)>=monthlyMinimumCents;
   const sortedSelection=selected.filter(month=>!isPaid(month)).sort();
   const monthCount=sortedSelection.length;
-  const allocations=cents && monthCount && cents>=monthCount? sortedSelection.map((month,i)=>({month,cents:Math.floor(cents/monthCount)+(i<cents%monthCount?1:0)})):[];
+  const amountBelowMinimum = cents !== null && cents < monthlyMinimumCents;
+  const minimumAmountError = `Enter a total contribution of at least ${currency(monthlyMinimumCents)}.`;
+  const allocations=cents && !amountBelowMinimum && monthCount? sortedSelection.map((month,i)=>({month,cents:Math.floor(cents/monthCount)+(i<cents%monthCount?1:0)})):[];
   function changeContributionFamily(name){setFamily(name);setSelected([])}
   const toggle = k => setSelected(old=>old.includes(k)?old.filter(m=>m!==k):[...old,k]);
   function changeYear(e){setYear(Number(e.target.value));setSelected([]);setNotice('')}
   async function deposit(e){
     e.preventDefault(); if(busy||loading||!connected)return;
+    if(amountBelowMinimum){setContributionError(minimumAmountError);return}
     if(!family || !allocations.length){setContributionError('Select a family, enter a valid total amount, and choose at least one month.');return}
+    const file = e.currentTarget.elements.namedItem('proof').files[0];
+    if (!file) {setContributionError('Upload proof of payment before saving.');return}
+    if (!proofTypes.includes(file.type) || !file.size || file.size > 2 * 1024 * 1024) {
+      setContributionError('Choose a JPG, PNG, or PDF file up to 2 MB.');
+      return;
+    }
     setBusy(true);setError('');setContributionError('');setNotice('');
     try{
-      const result=await api('deposits',{family,amountCents:cents,months:sortedSelection});
-      applyResult(result);setNotice(currency(cents)+' saved for '+family+' across '+monthCount+' month'+(monthCount===1?'':'s')+'.');
+      const proof = await readProof(file);
+      const result=await api('deposits',{family,amountCents:cents,months:sortedSelection,proof});
+      applyResult(result);setNotice(currency(cents)+' saved for '+family+' across '+monthCount+' month'+(monthCount===1?'':'s')+'. Proof of payment attached.');
       contributionDialog.current.close();
     }catch(err){setContributionError(err.message+' If a save may have reached Google Sheets, refresh before retrying.')}finally{setBusy(false)}
   }
@@ -163,21 +177,14 @@ export default function App(){
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
     const a=document.createElement('a'); a.href=url;a.download='Travel-Fund-'+year+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function navigate(section){
-    setActiveSection(section);
-    if (window.matchMedia('(max-width: 900px)').matches) {
-      setMenuOpen(false);
-      menuButton.current.focus({preventScroll: true});
-    }
-  }
-
-  return <div className={'dashboard-shell'+(menuOpen?' navigation-open':'')}>
-    <Sidebar active={activeSection} onNavigate={navigate}/>
+  return <>
+    {dashboardOpen ? <div className={'dashboard-shell'+(menuOpen?' navigation-open':'')}>
+    <Sidebar active={activeSection} onNavigate={setActiveSection} onBackToLanding={() => setDashboardOpen(false)}/>
     <div className="dashboard-main">
       <main>
         <section className="travel-hero">
           <div className="hero-heading">
-            <button type="button" className="menu-button" ref={menuButton} onClick={() => setMenuOpen(!menuOpen)}
+            <button type="button" className="menu-button" onClick={() => setMenuOpen(open => !open)}
               aria-label="Toggle dashboard navigation" aria-expanded={menuOpen} aria-controls="dashboard-nav"><Menu size={25} aria-hidden="true"/></button>
             <div className="hero-copy">
               <p className="hero-eyebrow">Casa A Family Travel Fund</p>
@@ -220,6 +227,11 @@ export default function App(){
         </div>
       </main>
     </div>
+    </div> : <Landing
+      onRecord={openContribution} onUnlock={() => setDashboardOpen(true)}
+      families={ledger.families} loading={loading} connected={connected} loadError={error}
+      currency={currency} monthName={monthName}
+    />}
     <dialog
       ref={monthlyNoticeDialog}
       className="ledger-dialog monthly-notice"
@@ -239,23 +251,23 @@ export default function App(){
         </h2>
       </header>
       <div className="monthly-notice-content">
-        <p id="monthly-notice-intro">Please be reminded that each family is required to contribute at least <strong>₱300.00 per month</strong> to our Family Travel Fund.</p>
+        <p id="monthly-notice-intro">Please be reminded that each family is required to contribute at least <strong>{currency(monthlyMinimumCents)} per month</strong> to our Family Travel Fund.</p>
         <p>Families may also pay in advance for multiple months for their convenience.</p>
         <dl className="monthly-notice-rates">
           <div>
             <CalendarDays aria-hidden="true"/>
             <dt>Monthly Contribution</dt>
-            <dd><strong>₱300.00</strong> per family</dd>
+            <dd><strong>{currency(monthlyMinimumCents)}</strong> per family</dd>
           </div>
           <div>
             <Coins aria-hidden="true"/>
             <dt>Annual Contribution</dt>
-            <dd><strong>₱3,600.00</strong> per family</dd>
+            <dd><strong>{currency(monthlyMinimumCents * MONTHS.length)}</strong> per family</dd>
           </div>
         </dl>
         <p className="monthly-notice-encouragement">We encourage everyone to contribute regularly to ensure sufficient funds for our upcoming family adventure.</p>
         <p className="monthly-notice-thanks">Thank you for your cooperation and commitment.</p>
-        <p className="monthly-notice-ribbon monthly-notice-motto"><Plane aria-hidden="true"/> Together we save, together we travel!</p>
+        <p className="monthly-notice-ribbon monthly-notice-motto"><Plane aria-hidden="true"/> Together we save, Together we travel!</p>
       </div>
     </dialog>
     <dialog
@@ -281,13 +293,14 @@ export default function App(){
       families={ledger.families} family={family} setFamily={changeContributionFamily} amount={amount} setAmount={setAmount}
       year={year} selected={sortedSelection} setSelected={setSelected} toggle={toggle} isPaid={isPaid}
       allocations={allocations} cents={cents} monthNames={MONTHS} monthName={monthName} currency={currency}
-      error={contributionError} openFamily={openFamily} closeOnBackdrop={closeOnBackdrop}
+      amountError={amountBelowMinimum ? minimumAmountError : ''}
+      error={contributionError || (!connected ? error : '')} openFamily={openFamily} closeOnBackdrop={closeOnBackdrop}
       onReset={resetContribution} onSubmit={deposit}
     />
     <AddFamilyModal
       dialogRef={familyDialog} newNameInput={newNameInput} newName={newName} setNewName={setNewName}
       busy={busy} error={modalError} closeOnBackdrop={closeOnBackdrop} onSubmit={addFamily}
     />
-  </div>;
+  </>;
 }
 

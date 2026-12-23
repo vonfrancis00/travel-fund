@@ -9,6 +9,7 @@
 }
 @layer components {
   .field-label { @apply block text-sm font-semibold text-slate-700 mb-2; }
+  .required-mark { @apply font-bold text-red-700; }
   .field { @apply rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:outline-none placeholder:text-slate-400; }
   .primary-button { @apply rounded-lg bg-[#075bb9] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#06478e] disabled:hover:bg-[#075bb9]; }
   .secondary-button { @apply rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50; }
@@ -58,7 +59,7 @@
 .brand-mark svg:last-child { position: absolute; color: white; right: 6px; top: 10px; transform: rotate(12deg); }
 .brand-caption { color: #d5e6fa; font-size: 13px; letter-spacing: .06em; margin-top: 8px; }
 .sidebar nav { display: grid; gap: 4px; padding: 0 13px 20px; }
-.sidebar nav a {
+.sidebar nav :is(a, button) {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -66,8 +67,10 @@
   border-radius: 13px;
   font-size: 15px;
   font-weight: 600;
+  text-align: left;
 }
-.sidebar nav a:hover { background: #ffffff20; }
+.sidebar nav :is(a, button):hover { background: #ffffff20; }
+.sidebar nav button svg { flex-shrink: 0; }
 .sidebar nav a[aria-current] { color: #072247; background: linear-gradient(110deg, #d2f1ff, #55aef5); }
 .hero-heading { display: flex; align-items: flex-start; gap: 12px; }
 .menu-button { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: #ffffffe0; }
@@ -170,7 +173,7 @@
   .brand-mark { width: 94px; height: 52px; }
   .brand-mark svg:first-child { width: 46px; height: 46px; }
   .brand-mark svg:last-child { width: 28px; height: 28px; }
-  .sidebar nav a { padding: 9px 11px; font-size: 14px; }
+  .sidebar nav :is(a, button) { padding: 9px 11px; font-size: 14px; }
   .sidebar nav svg { width: 19px; height: 19px; }
   .menu-button { width: 36px; height: 36px; }
   .travel-hero { min-height: 158px; padding: 17px 24px 16px; }
@@ -199,18 +202,38 @@
 }
 
 @media (max-width: 900px) {
-  .navigation-open .sidebar { position: static; width: auto; }
+  .dashboard-shell .sidebar {
+    display: flex;
+    position: sticky;
+    inset: 0 auto auto;
+    z-index: 20;
+    width: auto;
+    flex-direction: column;
+    color: white;
+    background: #092653;
+    border: 0;
+  }
   .navigation-open .dashboard-main { margin-left: 0; }
   .sidebar-brand { padding: 12px; }
   .sidebar-brand strong br { display: none; }
   .brand-mark, .brand-caption { display: none; }
-  .sidebar nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 12px; }
-  .sidebar nav a { justify-content: center; }
-  .menu-button { width: 44px; height: 44px; }
+  .sidebar nav { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 8px; }
+  .sidebar nav :is(a, button) { justify-content: center; min-height: 44px; }
+  .menu-button { display: none; }
   .ledger-scroll-hint { display: block; margin-bottom: 8px; color: #476082; font-size: .8rem; }
 }
 @media (max-width: 610px) {
-  .sidebar nav a { flex-direction: column; gap: 4px; padding: 8px 4px; font-size: .85rem; }
+  .sidebar-brand { display: none; }
+  .sidebar nav :is(a, button) {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 2px;
+    font-size: .8125rem;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .sidebar nav svg { width: 19px; height: 19px; }
   .travel-hero {
     flex-direction: column;
     min-height: 0;

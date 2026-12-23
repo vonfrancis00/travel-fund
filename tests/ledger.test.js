@@ -14,17 +14,17 @@ test('Google Apps Script: add family, dynamic columns, split, cumulative deposit
   assert.deepEqual(result.allocations.map(x=>x.cents),[33334,33333,33333]);
   assert.deepEqual(result.rows[1],['Garcia Family',333.34,333.33,333.33]);
   assert.deepEqual(result.rows[2],['Dela Cruz Family','','','']);
-  result=apply(result.rows,'deposit',{family:'Garcia Family',amountCents:25000,months:['2027-01']});
-  assert.equal(result.rows[1][2],583.33);
-  result=apply(result.rows,'deposit',{family:'Dela Cruz Family',amountCents:5000,months:['2028-01']});
+  result=apply(result.rows,'deposit',{family:'Garcia Family',amountCents:50000,months:['2027-01']});
+  assert.equal(result.rows[1][2],833.33);
+  result=apply(result.rows,'deposit',{family:'Dela Cruz Family',amountCents:50000,months:['2028-01']});
   assert.equal(result.rows[0][4],'January 2028');
-  assert.equal(result.ledger.families[1].savings['2028-01'],5000);
+  assert.equal(result.ledger.families[1].savings['2028-01'],50000);
 });
 test('Google Apps Script: rejects malformed or duplicate input',()=>{
   const {rows}=apply([],'addFamily',{name:'Garcia'});
   assert.throws(()=>apply(rows,'addFamily',{name:'garcia'}));
   assert.throws(()=>apply(rows,'addFamily',{name:'=malicious'}));
-  assert.throws(()=>apply(rows,'deposit',{family:'Missing',amountCents:100,months:['2027-01']}));
-  assert.throws(()=>apply(rows,'deposit',{family:'Garcia',amountCents:100,months:['2027-01','2027-01']}));
-  assert.throws(()=>apply(rows,'deposit',{family:'Garcia',amountCents:1,months:['2027-01','2027-02']}));
+  assert.throws(()=>apply(rows,'deposit',{family:'Missing',amountCents:50000,months:['2027-01']}), /existing family/);
+  assert.throws(()=>apply(rows,'deposit',{family:'Garcia',amountCents:50000,months:['2027-01','2027-01']}), /unique months/);
+  assert.throws(()=>apply(rows,'deposit',{family:'Garcia',amountCents:49999,months:['2027-01']}), /at least ₱500/);
 });

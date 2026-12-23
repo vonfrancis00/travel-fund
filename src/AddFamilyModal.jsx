@@ -39,7 +39,7 @@ export default function AddFamilyModal({
           <p id="family-modal-description">Register a family in your travel savings ledger.</p>
         </header>
         <form className="family-modal-form" onSubmit={onSubmit}>
-          <label htmlFor="new-name"><Users aria-hidden="true" /> Family Name</label>
+          <label htmlFor="new-name"><Users aria-hidden="true" /> Family Name <span className="required-mark" aria-hidden="true">*</span></label>
           <input
             id="new-name"
             ref={newNameInput}

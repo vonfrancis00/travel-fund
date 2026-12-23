@@ -1,7 +1,7 @@
 ﻿import React from 'react';
-import {BarChart3, House, Layers, Mountain, Plane, Users} from 'lucide-react';
+import {ArrowLeft, BarChart3, House, Mountain, Plane, Users} from 'lucide-react';
 
-export default function Sidebar({active, onNavigate}) {
+export default function Sidebar({active, onNavigate, onBackToLanding}) {
   const links = [
     ['overview', 'Dashboard', House],
     ['families', 'Families', Users],
@@ -19,6 +19,9 @@ export default function Sidebar({active, onNavigate}) {
         aria-current={active === id ? 'location' : undefined} onClick={() => onNavigate(id)}>
         <Icon size={22} aria-hidden="true"/>{label}
       </a>)}
+      <button type="button" onClick={onBackToLanding}>
+        <ArrowLeft size={22} aria-hidden="true"/> Log Out
+      </button>
     </nav>
   </aside>;
 }

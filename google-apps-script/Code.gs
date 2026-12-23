@@ -60,10 +60,10 @@ function applyAction(input, action, data = {}) {
   if (row === 0) throw new Error('Select an existing family.');
   const amount = data.amountCents;
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 100000000000) throw new Error('Enter a valid positive amount up to ₱1,000,000,000.');
+  if (amount < 50000) throw new Error('Enter a total contribution of at least ₱500.00.');
   if (!Array.isArray(data.months) || !data.months.length || data.months.length > 12 ||
       data.months.some(m => !validMonth(m)) || new Set(data.months).size !== data.months.length ||
       new Set(data.months.map(m => m.slice(0,4))).size !== 1) throw new Error('Select one or more unique months from the same year.');
-  if (amount < data.months.length) throw new Error('Enter at least one centavo per selected month.');
   const base = Math.floor(amount/data.months.length);
   const remainder = amount % data.months.length;
   const allocations = data.months.map((key,i) => {
@@ -84,12 +84,43 @@ function applyAction(input, action, data = {}) {
 }
 
 
-// Required Script Property: SPREADSHEET_ID.
+function saveProof_(props, data) {
+  const formats = {
+    'image/jpeg': {extension:'jpg', signature:[255,216,255]},
+    'image/png': {extension:'png', signature:[137,80,78,71,13,10,26,10]},
+    'application/pdf': {extension:'pdf', signature:[37,80,68,70,45]}
+  };
+  const proof = data.proof;
+  const maxBytes = 2 * 1024 * 1024;
+  const format = proof && Object.prototype.hasOwnProperty.call(formats, proof.type) && formats[proof.type];
+  const invalidProof = 'Choose a JPG, PNG, or PDF file up to 2 MB.';
+  if (!format || typeof proof.base64 !== 'string' || !proof.base64.length ||
+      proof.base64.length > Math.ceil(maxBytes / 3) * 4 ||
+      proof.base64.length % 4 || /[^A-Za-z0-9+/=]/.test(proof.base64)) {
+    throw new Error(invalidProof);
+  }
+  const bytes = Utilities.base64Decode(proof.base64);
+  if (bytes.length > maxBytes || bytes.length < format.signature.length ||
+      !format.signature.every((byte, i) => (bytes[i] & 255) === byte)) {
+    throw new Error(invalidProof);
+  }
+  const folderId = props.getProperty('PROOF_FOLDER_ID');
+  if (!folderId) throw new Error('Set PROOF_FOLDER_ID to save contributions with proof of payment.');
+  const timestamp = new Date().toISOString();
+  const filename = [data.family, data.months.join(', '), (data.amountCents / 100).toFixed(2) + ' PHP', timestamp]
+    .join(' - ') + '.' + format.extension;
+  DriveApp.getFolderById(folderId).createFile(Utilities.newBlob(bytes, proof.type, filename));
+}
+
+// Set SPREADSHEET_ID for the ledger and PROOF_FOLDER_ID for required proof uploads.
 function doPost(e) {
   const props = PropertiesService.getScriptProperties();
   let lock;
   try {
     const request = JSON.parse(e.postData.contents);
+    if (request.action === 'deposit' || (request.action === 'depositWithProof' && !request.data?.proof?.base64)) {
+      throw new Error('Upload proof of payment before saving.');
+    }
     if (!props.getProperty('SPREADSHEET_ID')) throw new Error('Set SPREADSHEET_ID in Script Properties.');
     lock = LockService.getScriptLock();
     lock.waitLock(30000);
@@ -97,15 +128,16 @@ function doPost(e) {
     let sheet = book.getSheetByName('Ledger');
     if (!sheet) sheet = book.insertSheet('Ledger');
     const previous = sheet.getLastRow() ? sheet.getDataRange().getValues() : [];
-    const result = applyAction(previous, request.action, request.data);
-    if (request.action !== 'list' || !previous.length) {
+    const hasProof = request.action === 'depositWithProof';
+    const action = hasProof ? 'deposit' : request.action;
+    const result = applyAction(previous, action, request.data);
+    if (action !== 'list' || !previous.length) {
       const height = result.rows.length;
       const width = result.rows[0].length;
       if (sheet.getMaxColumns() < width) sheet.insertColumnsAfter(sheet.getMaxColumns(), width-sheet.getMaxColumns());
       if (sheet.getMaxRows() < height) sheet.insertRowsAfter(sheet.getMaxRows(), height-sheet.getMaxRows());
       sheet.getRange(1,1,1,width).setNumberFormat("@");
       sheet.getRange(1,1,height,1).setNumberFormat("@");
-      sheet.getRange(1,1,height,width).setValues(result.rows);
       sheet.getRange(1,1,1,width).setBackground('#105b55').setFontColor('#ffffff').setFontWeight('bold');
       sheet.setFrozenRows(1);
       sheet.setFrozenColumns(1);
@@ -114,6 +146,9 @@ function doPost(e) {
         sheet.setColumnWidths(2,width-1,145);
         if (height > 1) sheet.getRange(2,2,height-1,width-1).setNumberFormat('"₱"#,##0.00');
       }
+      const ledgerRange = sheet.getRange(1,1,height,width);
+      if (hasProof) saveProof_(props, request.data);
+      ledgerRange.setValues(result.rows);
       SpreadsheetApp.flush();
     }
     return json_({ok:true, ledger:result.ledger, allocations:result.allocations || []});
