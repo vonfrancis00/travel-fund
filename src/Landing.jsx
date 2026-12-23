@@ -35,7 +35,7 @@ export default function Landing({
       if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to open the dashboard.');
       if (dialog.open) {
         dialog.close();
-        onUnlock();
+        onUnlock(username.trim());
       }
     } catch (error) {
       if (dialog.open) setAccessError(error instanceof SyntaxError || error instanceof TypeError || error.name === 'TimeoutError'
@@ -151,12 +151,12 @@ export default function Landing({
       <form className="fund-access-body" onSubmit={unlock}>
         <label htmlFor="dashboard-username" className="fund-lookup-label">
           <span className="fund-lookup-label-icon"><UserRound aria-hidden="true"/></span>
-          Username <span className="required-mark" aria-hidden="true">*</span>
+          Access Key <span className="required-mark" aria-hidden="true">*</span>
         </label>
         <div className="fund-access-input">
           <UserRound aria-hidden="true"/>
           <input id="dashboard-username" className="field" autoFocus autoComplete="username" required
-            placeholder="Enter your username" maxLength={100} value={username}
+            placeholder="Enter your access key" maxLength={100} value={username}
             aria-invalid={Boolean(accessError)} aria-describedby={accessError ? 'dashboard-access-error' : undefined}
             onChange={event => {
               setUsername(event.target.value);

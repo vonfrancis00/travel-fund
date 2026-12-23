@@ -17,6 +17,7 @@ export default function ContributionModal({
   currency, amountError, error, openFamily, closeOnBackdrop, onReset, onSubmit,
 }) {
   const [choosingMonths, setChoosingMonths] = React.useState(false);
+  const [paymentType, setPaymentType] = React.useState('');
   const [detailsError, setDetailsError] = React.useState('');
   const stepHeading = React.useRef(null);
   const monthKeys = monthNames.map((_, index) => year + '-' + String(index + 1).padStart(2, '0'));
@@ -33,7 +34,7 @@ export default function ContributionModal({
     event.preventDefault();
     if (busy || loading || !connected) return;
     if (choosingMonths) {
-      onSubmit(event);
+      onSubmit(event, paymentType);
       return;
     }
     if (!cents || amountError) {
@@ -42,7 +43,7 @@ export default function ContributionModal({
       return;
     }
     const proof = event.currentTarget.elements.namedItem('proof');
-    const file = proof.files[0];
+    const file = proof?.files[0];
     if (file && (!proofTypes.includes(file.type) || !file.size || file.size > 5 * 1024 * 1024)) {
       setDetailsError('Choose a JPG, PNG, or PDF file up to 5 MB.');
       proof.focus();
@@ -61,7 +62,7 @@ export default function ContributionModal({
       onCancel={event => { if (busy) event.preventDefault(); }}
       onClose={event => {
         if (event.target === event.currentTarget && !event.currentTarget.open) {
-          event.currentTarget.querySelector('#contribution-proof').value = '';
+          setPaymentType('');
           event.currentTarget.scrollTop = 0;
           setChoosingMonths(false);
           setDetailsError('');
@@ -120,8 +121,19 @@ export default function ContributionModal({
             <p id="contribution-amount-help" className="contribution-help"><Info aria-hidden="true" /> This total will be divided among selected months.</p>
             {amountError && <p id="contribution-amount-error" className="text-sm text-red-700">{amountError}</p>}
           </div>
+          <div>
+            <label htmlFor="contribution-payment-type" className="contribution-label"><Wallet aria-hidden="true" /> Payment Type <span className="required-mark" aria-hidden="true">*</span></label>
+            <select id="contribution-payment-type" className="field w-full" required disabled={busy}
+              value={paymentType} onChange={event => setPaymentType(event.target.value)}>
+              <option value="">Select payment type</option>
+              <option value="cash">Cash</option>
+              <option value="gotyme">GoTyme</option>
+            </select>
+            {paymentType === 'cash' && <p className="contribution-help">Cash contributions are recorded after dashboard approval.</p>}
+          </div>
+          {paymentType === 'gotyme' && <>
           <section className="contribution-payment" aria-labelledby="contribution-payment-heading">
-            <h4 id="contribution-payment-heading" className="contribution-label"><QrCode aria-hidden="true" /> E-money Payment QR</h4>
+            <h4 id="contribution-payment-heading" className="contribution-label"><QrCode aria-hidden="true" /> E-Money Payment QR</h4>
             <p className="contribution-help">Scan this QR code in your e-money app to send your contribution.</p>
             <a href={paymentQr} download="qr.jpg">
               <img className="contribution-payment-qr" src={paymentQr} alt="Family travel fund e-money payment QR code" />
@@ -129,10 +141,11 @@ export default function ContributionModal({
             </a>
           </section>
           <div>
-            <label htmlFor="contribution-proof" className="contribution-label"><Paperclip aria-hidden="true" /> E-money Proof of Payment <span className="required-mark" aria-hidden="true">*</span></label>
+            <label htmlFor="contribution-proof" className="contribution-label"><Paperclip aria-hidden="true" /> Proof of Payment <span className="required-mark" aria-hidden="true">*</span></label>
             <input id="contribution-proof" name="proof" type="file" accept="image/jpeg,image/png,application/pdf" className="field w-full" aria-describedby="contribution-proof-help" required disabled={busy} />
             <p id="contribution-proof-help" className="contribution-help">Upload a JPG, PNG, or PDF up to 5 MB.</p>
           </div>
+          </>}
           {detailsError && <p role="alert" className="text-sm text-red-700">{detailsError}</p>}
           {error && !choosingMonths && <p role="alert" className="text-sm text-red-700">{error}</p>}
           {!choosingMonths && <button type="submit" disabled={busy || loading || !connected} className="primary-button contribution-save">

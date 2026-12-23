@@ -182,7 +182,8 @@
 }
 
 .fund-landing .fund-access {
-  width: min(79vw, 76rem);
+  width: min(30rem, calc(100% - 1.5rem));
+  border-radius: 1.5rem;
   background: #f9fafc;
 }
 
@@ -434,8 +435,11 @@
     flex-wrap: wrap;
   }
 
-  .fund-landing :is(.fund-lookup, .fund-access) {
+  .fund-landing .fund-lookup {
     width: calc(100% - 1.5rem);
+  }
+
+  .fund-landing :is(.fund-lookup, .fund-access) {
     max-height: calc(100dvh - 1.5rem);
   }
 

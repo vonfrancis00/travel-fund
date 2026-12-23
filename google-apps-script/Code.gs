@@ -124,7 +124,29 @@ function saveProof_(props, data) {
   proofFolder_(props).createFile(Utilities.newBlob(bytes, proof.type, filename));
 }
 
-// Set SPREADSHEET_ID for the ledger and PROOF_FOLDER_ID for required proof uploads.
+const CASH_PREFIX = 'pendingCash:';
+
+function pendingCash_(props) {
+  return Object.entries(props.getProperties())
+    .filter(([key]) => key.startsWith(CASH_PREFIX))
+    .map(([key, value]) => ({...JSON.parse(value), id:key.slice(CASH_PREFIX.length)}))
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+}
+
+function checkPendingMonths_(props, data) {
+  const overlaps = pendingCash_(props).some(payment => payment.family === data.family &&
+    payment.months.some(month => data.months.includes(month)));
+  if (overlaps) throw new Error('A cash contribution already awaits approval for one or more selected months.');
+}
+
+function recordedCash_(rows, payment) {
+  const family = snapshot(rows).families.find(item => item.name === payment.family);
+  const base = Math.floor(payment.amountCents / payment.months.length);
+  const remainder = payment.amountCents % payment.months.length;
+  return payment.months.every((month, index) => family?.savings[month] === base + (index < remainder ? 1 : 0));
+}
+
+// Set SPREADSHEET_ID, PROOF_FOLDER_ID, and DASHBOARD_USERNAME in Script Properties.
 function doPost(e) {
   const props = PropertiesService.getScriptProperties();
   let lock;
@@ -132,6 +154,11 @@ function doPost(e) {
     const request = JSON.parse(e.postData.contents);
     if (request.action === 'deposit' || (request.action === 'depositWithProof' && !request.data?.proof?.base64)) {
       throw new Error('Upload proof of payment before saving.');
+    }
+    const dashboardAction = request.action === 'listCash' || request.action === 'approveCash';
+    if (dashboardAction) {
+      const expected = props.getProperty('DASHBOARD_USERNAME')?.trim();
+      if (!expected || request.data?.username !== expected) throw new Error('Cash approvals require dashboard access. Check the Apps Script DASHBOARD_USERNAME setting.');
     }
     if (!props.getProperty('SPREADSHEET_ID')) throw new Error('Set SPREADSHEET_ID in Script Properties.');
     lock = LockService.getScriptLock();
@@ -141,8 +168,34 @@ function doPost(e) {
     if (!sheet) sheet = book.insertSheet('Ledger');
     const previous = sheet.getLastRow() ? sheet.getDataRange().getValues() : [];
     const hasProof = request.action === 'depositWithProof';
-    const action = hasProof ? 'deposit' : request.action;
-    const result = applyAction(previous, action, request.data);
+    const data = request.data;
+    if (request.action === 'listCash') {
+      return json_({ok:true, ledger:snapshot(normalizeRows(previous)), pendingCash:pendingCash_(props)});
+    }
+    if (request.action === 'submitCash') {
+      applyAction(previous, 'deposit', data);
+      checkPendingMonths_(props, data);
+      const payment = {family:data.family, amountCents:data.amountCents, months:data.months, submittedAt:new Date().toISOString()};
+      props.setProperty(CASH_PREFIX + Utilities.getUuid(), JSON.stringify(payment));
+      return json_({ok:true, ledger:snapshot(normalizeRows(previous)), pending:true});
+    }
+    let payment;
+    let paymentKey;
+    if (request.action === 'approveCash') {
+      if (typeof data.id !== 'string' || !/^[\da-f-]{36}$/i.test(data.id)) throw new Error('Select a pending cash contribution.');
+      paymentKey = CASH_PREFIX + data.id;
+      const value = props.getProperty(paymentKey);
+      if (!value) throw new Error('This cash contribution is no longer pending. Refresh the dashboard.');
+      payment = JSON.parse(value);
+      // A retry can finish clearing the queue if the ledger write already succeeded.
+      if (payment.approving && recordedCash_(normalizeRows(previous), payment)) {
+        props.deleteProperty(paymentKey);
+        return json_({ok:true, ledger:snapshot(normalizeRows(previous)), pendingCash:pendingCash_(props)});
+      }
+    }
+    const action = hasProof || payment ? 'deposit' : request.action;
+    const result = applyAction(previous, action, payment || data);
+    if (hasProof) checkPendingMonths_(props, data);
     if (action !== 'list' || !previous.length) {
       const height = result.rows.length;
       const width = result.rows[0].length;
@@ -159,9 +212,14 @@ function doPost(e) {
         if (height > 1) sheet.getRange(2,2,height-1,width-1).setNumberFormat('"₱"#,##0.00');
       }
       const ledgerRange = sheet.getRange(1,1,height,width);
-      if (hasProof) saveProof_(props, request.data);
+      if (hasProof) saveProof_(props, data);
+      if (payment) props.setProperty(paymentKey, JSON.stringify({...payment, approving:true}));
       ledgerRange.setValues(result.rows);
       SpreadsheetApp.flush();
+    }
+    if (payment) {
+      props.deleteProperty(paymentKey);
+      return json_({ok:true, ledger:result.ledger, pendingCash:pendingCash_(props)});
     }
     return json_({ok:true, ledger:result.ledger, allocations:result.allocations || []});
   } catch (error) {

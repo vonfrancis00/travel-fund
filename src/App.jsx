@@ -67,7 +67,9 @@ export default function App(){
   const [menuOpen,setMenuOpen]=useState(true);
   const [activeSection,setActiveSection]=useState(sectionFromHash);
   const [contributionError,setContributionError]=useState('');
-  const [dashboardOpen,setDashboardOpen]=useState(false);
+  const [dashboardUsername,setDashboardUsername]=useState('');
+  const [pendingCash,setPendingCash]=useState([]);
+  const [approvalError,setApprovalError]=useState('');
   const monthlyNoticeDialog = useRef(null);
   const successDialog = useRef(null);
   const contributionDialog=useRef(null), familyDialog=useRef(null), newNameInput=useRef(null);
@@ -95,9 +97,26 @@ export default function App(){
     if(!busy && e.target===e.currentTarget) e.currentTarget.close();
   }
   const applyResult = data => {setLedger(data.ledger);setConnected(true)};
-  const refresh = async () => {
+  const refresh = async (username = dashboardUsername) => {
     setLoading(true);setError('');
-    try{applyResult(await api('ledger'))}catch(err){setConnected(false);setError(err.message)}finally{setLoading(false)}
+    setApprovalError('');
+    try {
+      if (username) {
+        try {
+          const result = await api('cash-approvals', {username});
+          applyResult(result);
+          setPendingCash(result.pendingCash);
+          return;
+        } catch (err) {
+          setApprovalError(err.message);
+        }
+      }
+      applyResult(await api('ledger'));
+    } catch (err) {
+      setConnected(false);setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(()=>{refresh()},[]);
   useEffect(() => {
@@ -144,23 +163,42 @@ export default function App(){
   function changeContributionFamily(name){setFamily(name);setSelected([])}
   const toggle = k => setSelected(old=>old.includes(k)?old.filter(m=>m!==k):[...old,k]);
   function changeYear(e){setYear(Number(e.target.value));setSelected([]);setNotice('')}
-  async function deposit(e){
+  async function deposit(e, paymentType){
     e.preventDefault(); if(busy||loading||!connected)return;
     if(amountBelowMinimum){setContributionError(minimumAmountError);return}
     if(!family || !allocations.length){setContributionError('Select a family, enter a valid total amount, and choose at least one month.');return}
-    const file = e.currentTarget.elements.namedItem('proof').files[0];
-    if (!file) {setContributionError('Upload proof of payment before saving.');return}
-    if (!proofTypes.includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
+    const isCash = paymentType === 'cash';
+    const file = e.currentTarget.elements.namedItem('proof')?.files[0];
+    if (!isCash && !file) {setContributionError('Upload proof of payment before saving.');return}
+    if (file && (!proofTypes.includes(file.type) || !file.size || file.size > 5 * 1024 * 1024)) {
       setContributionError('Choose a JPG, PNG, or PDF file up to 5 MB.');
       return;
     }
     setBusy(true);setError('');setContributionError('');setNotice('');
     try{
-      const proof = await readProof(file);
-      const result=await api('deposits',{family,amountCents:cents,months:sortedSelection,proof});
-      applyResult(result);setNotice(currency(cents)+' saved for '+family+' across '+monthCount+' month'+(monthCount===1?'':'s')+'. Proof of payment attached.');
+      const proof = isCash ? undefined : await readProof(file);
+      const result=await api('deposits',{family,amountCents:cents,months:sortedSelection,paymentType,proof});
+      applyResult(result);
+      setNotice(isCash
+        ? `${currency(cents)} in cash submitted for ${family}. It will be recorded after dashboard approval.`
+        : currency(cents)+' saved for '+family+' across '+monthCount+' month'+(monthCount===1?'':'s')+'. Proof of payment attached.');
       contributionDialog.current.close();
+      if (isCash && dashboardUsername) await refresh();
     }catch(err){setContributionError(err.message+' If a save may have reached Google Sheets, refresh before retrying.')}finally{setBusy(false)}
+  }
+  async function approveCash(payment) {
+    if (busy || loading || !dashboardUsername) return;
+    setBusy(true);setApprovalError('');
+    try {
+      const result = await api('cash-approvals', {username:dashboardUsername, id:payment.id});
+      applyResult(result);
+      setPendingCash(result.pendingCash);
+      setNotice(`${currency(payment.amountCents)} in cash approved and recorded for ${payment.family}.`);
+    } catch (err) {
+      setApprovalError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
   async function addFamily(e){
     e.preventDefault();if(busy||loading||!connected)return;
@@ -178,8 +216,8 @@ export default function App(){
     const a=document.createElement('a'); a.href=url;a.download='Travel-Fund-'+year+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   return <>
-    {dashboardOpen ? <div className={'dashboard-shell'+(menuOpen?' navigation-open':'')}>
-    <Sidebar active={activeSection} onNavigate={setActiveSection} onBackToLanding={() => setDashboardOpen(false)}/>
+    {dashboardUsername ? <div className={'dashboard-shell'+(menuOpen?' navigation-open':'')}>
+    <Sidebar active={activeSection} onNavigate={setActiveSection} onBackToLanding={() => {setDashboardUsername('');setPendingCash([])}}/>
     <div className="dashboard-main">
       <main>
         <section className="travel-hero">
@@ -206,11 +244,27 @@ export default function App(){
           </div>}
 
       {error&&<div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 flex items-start gap-2 text-sm text-red-800"><CircleAlert size={18} className="shrink-0"/><span className="flex-1">{error}</span><button onClick={()=>setError('')} aria-label="Dismiss error"><X size={17}/></button></div>}
+        {isOverview && <section className="ledger-panel mb-4" aria-labelledby="cash-approvals-heading">
+          <div className="ledger-heading">
+            <div className="ledger-title"><Banknote size={32} aria-hidden="true"/><h2 id="cash-approvals-heading">Pending Cash Approvals</h2></div>
+          </div>
+          {approvalError && <p role="alert" className="px-5 py-3 text-sm text-red-700">{approvalError}</p>}
+          {pendingCash.length ? <ul className="divide-y divide-slate-100">
+            {pendingCash.map(payment => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <div>
+                <p className="font-semibold">{payment.family} · {currency(payment.amountCents)}</p>
+                <p className="text-sm text-slate-600">{payment.months.map(key => `${monthName(key)} ${key.slice(0,4)}`).join(', ')}</p>
+              </div>
+              <button type="button" className="primary-button" disabled={busy || loading || !connected}
+                onClick={() => approveCash(payment)}>Approve</button>
+            </li>)}
+          </ul> : !approvalError && <p className="px-5 py-3 text-sm text-slate-600">{loading ? 'Loading cash approvals…' : 'No cash contributions awaiting approval.'}</p>}
+        </section>}
         <section className="ledger-panel" id="ledger" aria-labelledby="ledger-heading">
           <div className="ledger-heading"><div className="ledger-title"><Coins size={40} aria-hidden="true"/><div><h2 id="ledger-heading">{isOverview ? 'Savings Ledger' : showSavings ? 'Family Savings Totals' : 'Registered Families'}</h2>{showSavings&&<p>{year}{isOverview ? ' · Monthly contributions by family' : ''}</p>}</div></div><div className="flex flex-wrap gap-2"><button type="button" className="secondary-button flex items-center gap-2" onClick={openFamily} disabled={loading||!connected} aria-haspopup="dialog"><Plus size={18}/> Add Family</button><button type="button" className="primary-button flex items-center gap-2" onClick={()=>openContribution()} aria-haspopup="dialog"><Banknote size={18}/> Record Contribution</button></div></div>
           <div className="ledger-toolbar">
             <div className="relative min-w-0 flex-1 max-w-md"><Search className="absolute left-3 top-3 text-slate-400" size={17}/><input className="field w-full pl-9" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search family…" aria-label="Search family"/></div>
-            <div className="flex gap-2"><button className="secondary-button flex items-center gap-2" onClick={refresh} disabled={busy||loading} aria-label="Refresh ledger"><RefreshCw size={16} className={loading?'animate-spin':''}/><span className="hidden sm:inline">Refresh</span></button><button className="secondary-button flex items-center gap-2" onClick={exportCsv} disabled={loading||!ledger.families.length} aria-label="Export CSV"><Download size={16}/><span className="hidden sm:inline">Export</span></button></div>
+            <div className="flex gap-2"><button className="secondary-button flex items-center gap-2" onClick={()=>refresh()} disabled={busy||loading} aria-label="Refresh ledger"><RefreshCw size={16} className={loading?'animate-spin':''}/><span className="hidden sm:inline">Refresh</span></button><button className="secondary-button flex items-center gap-2" onClick={exportCsv} disabled={loading||!ledger.families.length} aria-label="Export CSV"><Download size={16}/><span className="hidden sm:inline">Export</span></button></div>
           </div>
           {isOverview&&months.length>0&&<p className="ledger-scroll-hint" id="ledger-scroll-hint">Swipe sideways to see more columns.</p>}
           <div className="ledger-table-wrap" tabIndex={0} role="region" aria-labelledby="ledger-heading"
@@ -228,7 +282,7 @@ export default function App(){
       </main>
     </div>
     </div> : <Landing
-      onRecord={openContribution} onUnlock={() => setDashboardOpen(true)}
+      onRecord={openContribution} onUnlock={username => {setDashboardUsername(username);refresh(username)}}
       families={ledger.families} loading={loading} connected={connected} loadError={error}
       currency={currency} monthName={monthName}
     />}
