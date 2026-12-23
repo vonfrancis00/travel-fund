@@ -86,6 +86,7 @@ function applyAction(input, action, data = {}) {
 
 // Run from the Apps Script editor as the account that deploys the web app.
 function authorizeProofUploads() {
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/drive']);
   const props = PropertiesService.getScriptProperties();
   const folder = proofFolder_(props);
   console.log('Proof upload folder: ' + folder.getName());
