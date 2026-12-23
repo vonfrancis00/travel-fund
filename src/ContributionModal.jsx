@@ -43,8 +43,8 @@ export default function ContributionModal({
     }
     const proof = event.currentTarget.elements.namedItem('proof');
     const file = proof.files[0];
-    if (file && (!proofTypes.includes(file.type) || !file.size || file.size > 2 * 1024 * 1024)) {
-      setDetailsError('Choose a JPG, PNG, or PDF file up to 2 MB.');
+    if (file && (!proofTypes.includes(file.type) || !file.size || file.size > 5 * 1024 * 1024)) {
+      setDetailsError('Choose a JPG, PNG, or PDF file up to 5 MB.');
       proof.focus();
       return;
     }
@@ -131,7 +131,7 @@ export default function ContributionModal({
           <div>
             <label htmlFor="contribution-proof" className="contribution-label"><Paperclip aria-hidden="true" /> E-money Proof of Payment <span className="required-mark" aria-hidden="true">*</span></label>
             <input id="contribution-proof" name="proof" type="file" accept="image/jpeg,image/png,application/pdf" className="field w-full" aria-describedby="contribution-proof-help" required disabled={busy} />
-            <p id="contribution-proof-help" className="contribution-help">Upload a JPG, PNG, or PDF up to 2 MB.</p>
+            <p id="contribution-proof-help" className="contribution-help">Upload a JPG, PNG, or PDF up to 5 MB.</p>
           </div>
           {detailsError && <p role="alert" className="text-sm text-red-700">{detailsError}</p>}
           {error && !choosingMonths && <p role="alert" className="text-sm text-red-700">{error}</p>}

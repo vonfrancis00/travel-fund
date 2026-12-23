@@ -2,7 +2,8 @@ import express from 'express';
 
 const app = express();
 app.disable('x-powered-by');
-app.use('/api/deposits', express.json({limit:'3mb'}));
+// A 5 MB file expands to about 6.67 MB in base64, plus JSON metadata.
+app.use('/api/deposits', express.json({limit:'7mb'}));
 app.use(express.json({limit:'16kb'}));
 async function execute(action, data) {
   if (action === 'deposit' && !data.proof?.base64) {

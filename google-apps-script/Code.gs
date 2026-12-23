@@ -91,9 +91,9 @@ function saveProof_(props, data) {
     'application/pdf': {extension:'pdf', signature:[37,80,68,70,45]}
   };
   const proof = data.proof;
-  const maxBytes = 2 * 1024 * 1024;
+  const maxBytes = 5 * 1024 * 1024;
   const format = proof && Object.prototype.hasOwnProperty.call(formats, proof.type) && formats[proof.type];
-  const invalidProof = 'Choose a JPG, PNG, or PDF file up to 2 MB.';
+  const invalidProof = 'Choose a JPG, PNG, or PDF file up to 5 MB.';
   if (!format || typeof proof.base64 !== 'string' || !proof.base64.length ||
       proof.base64.length > Math.ceil(maxBytes / 3) * 4 ||
       proof.base64.length % 4 || /[^A-Za-z0-9+/=]/.test(proof.base64)) {

@@ -150,8 +150,8 @@ export default function App(){
     if(!family || !allocations.length){setContributionError('Select a family, enter a valid total amount, and choose at least one month.');return}
     const file = e.currentTarget.elements.namedItem('proof').files[0];
     if (!file) {setContributionError('Upload proof of payment before saving.');return}
-    if (!proofTypes.includes(file.type) || !file.size || file.size > 2 * 1024 * 1024) {
-      setContributionError('Choose a JPG, PNG, or PDF file up to 2 MB.');
+    if (!proofTypes.includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
+      setContributionError('Choose a JPG, PNG, or PDF file up to 5 MB.');
       return;
     }
     setBusy(true);setError('');setContributionError('');setNotice('');
