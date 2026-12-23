@@ -135,7 +135,7 @@ export default function App(){
   }, [ledger,months,familyTotals,search]);
   const cents=parseCents(amount);
   const familySavings=ledger.families.find(item=>item.name===family)?.savings;
-  const isPaid=month=>(familySavings?.[month] || 0)>=monthlyMinimumCents;
+  const isPaid=month=>(familySavings?.[month] || 0)>0;
   const sortedSelection=selected.filter(month=>!isPaid(month)).sort();
   const monthCount=sortedSelection.length;
   const amountBelowMinimum = cents !== null && cents < monthlyMinimumCents;

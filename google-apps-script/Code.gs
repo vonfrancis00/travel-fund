@@ -64,6 +64,8 @@ function applyAction(input, action, data = {}) {
   if (!Array.isArray(data.months) || !data.months.length || data.months.length > 12 ||
       data.months.some(m => !validMonth(m)) || new Set(data.months).size !== data.months.length ||
       new Set(data.months.map(m => m.slice(0,4))).size !== 1) throw new Error('Select one or more unique months from the same year.');
+  const paidMonths = data.months.map(monthHeader).filter(header => rows[row][rows[0].indexOf(header)] > 0);
+  if (paidMonths.length) throw new Error('Already paid for this family: ' + paidMonths.join(', ') + '.');
   const base = Math.floor(amount/data.months.length);
   const remainder = amount % data.months.length;
   const allocations = data.months.map((key,i) => {
@@ -75,14 +77,25 @@ function applyAction(input, action, data = {}) {
       for (const r of rows.slice(1)) r.push('');
     }
     const cents = base + (i<remainder ? 1 : 0);
-    const total = Math.round(Number(rows[row][col] || 0)*100) + cents;
-    if (!Number.isSafeInteger(total)) throw new Error('Saved amount exceeds supported precision.');
-    rows[row][col] = total/100;
+    rows[row][col] = cents/100;
     return {month:key, cents};
   });
   return {rows, ledger:snapshot(rows), allocations};
 }
 
+
+// Run from the Apps Script editor as the account that deploys the web app.
+function authorizeProofUploads() {
+  const props = PropertiesService.getScriptProperties();
+  const folder = proofFolder_(props);
+  console.log('Proof upload folder: ' + folder.getName());
+}
+
+function proofFolder_(props) {
+  const folderId = props.getProperty('PROOF_FOLDER_ID');
+  if (!folderId) throw new Error('Set PROOF_FOLDER_ID to save contributions with proof of payment.');
+  return DriveApp.getFolderById(folderId);
+}
 
 function saveProof_(props, data) {
   const formats = {
@@ -104,12 +117,10 @@ function saveProof_(props, data) {
       !format.signature.every((byte, i) => (bytes[i] & 255) === byte)) {
     throw new Error(invalidProof);
   }
-  const folderId = props.getProperty('PROOF_FOLDER_ID');
-  if (!folderId) throw new Error('Set PROOF_FOLDER_ID to save contributions with proof of payment.');
   const timestamp = new Date().toISOString();
   const filename = [data.family, data.months.join(', '), (data.amountCents / 100).toFixed(2) + ' PHP', timestamp]
     .join(' - ') + '.' + format.extension;
-  DriveApp.getFolderById(folderId).createFile(Utilities.newBlob(bytes, proof.type, filename));
+  proofFolder_(props).createFile(Utilities.newBlob(bytes, proof.type, filename));
 }
 
 // Set SPREADSHEET_ID for the ledger and PROOF_FOLDER_ID for required proof uploads.

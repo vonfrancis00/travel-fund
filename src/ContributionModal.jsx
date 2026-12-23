@@ -163,6 +163,7 @@ export default function ContributionModal({
                 );
               })}
             </div>
+            {!unpaidMonths.length && <p className="contribution-help">All months are paid for {family} in {year}.</p>}
           </fieldset>
           <section className="contribution-allocation" aria-labelledby="allocation-title">
             <Calculator className="contribution-calculator" aria-hidden="true" />
